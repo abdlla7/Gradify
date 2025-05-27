@@ -10,6 +10,13 @@ class Note extends StatefulWidget {
 class _NoteState extends State<Note> {
   @override
   Widget build(BuildContext context) {
-    return const Placeholder();
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Note'),
+      ),
+      body: const Center(
+        child: Text('Note'),
+      ),
+    );
   }
 }

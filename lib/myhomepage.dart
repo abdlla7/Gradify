@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'bottons.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key});
@@ -14,10 +15,100 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   int _page = 1;
   final GlobalKey<CurvedNavigationBarState> _bottomNavigationKey = GlobalKey();
+  Future<String> _getUserName() async {
+    try {
+      final userId = Supabase.instance.client.auth.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
+
+      final response = await Supabase.instance.client
+          .from('users')
+          .select('name')
+          .eq('id', userId)
+          .maybeSingle();
+
+      if (response == null) {
+        throw Exception('User not found in database');
+      }
+
+      return response['name'] as String;
+    } catch (e) {
+      throw Exception('Failed to load user name: $e');
+    }
+  }
+
+  Future _getUserEmail() async {
+    try {
+      final userId = Supabase.instance.client.auth.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
+
+      final response = await Supabase.instance.client
+          .from('users')
+          .select('email')
+          .eq('id', userId)
+          .maybeSingle();
+
+      if (response == null) {
+        throw Exception('User not found in database');
+      }
+
+      return response['email'] as String;
+    } catch (e) {
+      throw Exception('Failed to load user name: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     List<Widget> pages = <Widget>[
-      const SafeArea(child: Text('Settings')),
+      SafeArea(
+          child: Column(
+        children: [
+          FutureBuilder<String>(
+            future: _getUserName(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Text('Loading...');
+              } else if (snapshot.hasError) {
+                return Text('Error: ${snapshot.error}');
+              } else if (snapshot.hasData) {
+                return Text('Hello, ${snapshot.data}');
+              } else {
+                return const Text('No name found');
+              }
+            },
+          ),
+          FutureBuilder(
+            future: _getUserEmail(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Text('Loading...');
+              } else if (snapshot.hasError) {
+                return Text('Error: ${snapshot.error}');
+              } else if (snapshot.hasData) {
+                return Text('Hello, ${snapshot.data}');
+              } else {
+                return const Text('No name found');
+              }
+            },
+          ),
+          Container(
+              height: 50,
+              width: 100,
+              decoration: BoxDecoration(
+                color: const Color.fromARGB(255, 236, 0, 0),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: MaterialButton(
+                  onPressed: () async {
+                    await Supabase.instance.client.auth.signOut();
+                    Navigator.pushReplacementNamed(context, 'Welcome');
+                  },
+                  child: const Text(
+                    'Sign out',
+                    style: TextStyle(color: Colors.white),
+                  ))),
+        ],
+      )),
       Container(
         color: const Color(0xFF00664F),
         child: SafeArea(
@@ -184,7 +275,86 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ),
       ),
-      const SafeArea(child: Text('Profile')),
+      SafeArea(
+          child: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        children: [
+          const SizedBox(height: 50),
+          const Center(
+            child: CircleAvatar(
+              radius: 100,
+              backgroundImage: AssetImage('assets/images/red.png'),
+            ),
+          ),
+          const SizedBox(height: 20),
+          MaterialButton(
+            onPressed: () {},
+            child: ListTile(
+              leading: const Icon(
+                  Icons.person_outlined,
+                  size: 40,
+                  color: Colors.grey,
+                ),
+              title: Text('Name', style: GoogleFonts.poppins(fontSize: 22)),
+              subtitle: FutureBuilder<String>(
+                future: _getUserName(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Text('Loading...',
+                        style: GoogleFonts.poppins(
+                            fontSize: 18, color: Colors.grey));
+                  } else if (snapshot.hasError) {
+                    return Text('Error: ${snapshot.error}',
+                        style: GoogleFonts.poppins(
+                            fontSize: 18, color: Colors.red));
+                  } else if (snapshot.hasData) {
+                    return Text('${snapshot.data}',
+                        style: GoogleFonts.poppins(
+                            fontSize: 18, color: Colors.grey));
+                  } else {
+                    return Text('No name found',
+                        style: GoogleFonts.poppins(
+                            fontSize: 18, color: Colors.red));
+                  }
+                },
+              ),
+            ),
+          ),
+          MaterialButton(
+            onPressed: () {},
+            child: ListTile(
+              leading: const Icon(
+                Icons.email_outlined,
+                size: 40,
+                color: Colors.grey,
+              ),
+              title: Text('Email', style: GoogleFonts.poppins(fontSize: 22)),
+              subtitle: FutureBuilder(
+                future: _getUserEmail(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Text('Loading...',
+                        style: GoogleFonts.poppins(
+                            fontSize: 18, color: Colors.grey));
+                  } else if (snapshot.hasError) {
+                    return Text('Error: ${snapshot.error}',
+                        style: GoogleFonts.poppins(
+                            fontSize: 18, color: Colors.red));
+                  } else if (snapshot.hasData) {
+                    return Text('${snapshot.data}',
+                        style: GoogleFonts.poppins(
+                            fontSize: 18, color: Colors.grey));
+                  } else {
+                    return Text('No email found',
+                        style: GoogleFonts.poppins(
+                            fontSize: 18, color: Colors.red));
+                  }
+                },
+              ),
+            ),
+          ),
+        ],
+      )),
     ];
     return Scaffold(
       bottomNavigationBar: CurvedNavigationBar(
