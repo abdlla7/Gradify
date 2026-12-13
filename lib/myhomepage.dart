@@ -101,6 +101,7 @@ class _MyHomePageState extends State<MyHomePage> {
               child: MaterialButton(
                   onPressed: () async {
                     await Supabase.instance.client.auth.signOut();
+                    if (!context.mounted) return;
                     Navigator.pushReplacementNamed(context, 'Welcome');
                   },
                   child: const Text(
