@@ -14,47 +14,61 @@ class _RegisterState extends State<Register> {
   final TextEditingController _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
 
-  Future<void> register() async {
-  if (_usernameController.text.isEmpty ||
-      _emailController.text.isEmpty ||
-      _passwordController.text.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Please fill in all fields.')),
-    );
-    return;
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 
-  try {
-    final response = await Supabase.instance.client.auth.signUp(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
-
-    if (response.user != null) {
-      // إدخال بيانات المستخدم في جدول 'users'
-      final user = Supabase.instance.client.auth.currentUser;
-
-      await Supabase.instance.client.from('users').insert({
-        'id': user!.id,
-        'name': _usernameController.text,
-        'email': user.email,
-      });
-
-      print('✅ User inserted successfully.');
-
-      Navigator.pushNamedAndRemoveUntil(context, 'MyHomePage', (route) => false);
-    } else {
+  Future<void> register() async {
+    if (_usernameController.text.isEmpty ||
+        _emailController.text.isEmpty ||
+        _passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('فشل في التسجيل')),
+        const SnackBar(content: Text('Please fill in all fields.')),
+      );
+      return;
+    }
+
+    try {
+      final response = await Supabase.instance.client.auth.signUp(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+
+      if (response.user != null) {
+        final user = Supabase.instance.client.auth.currentUser;
+
+        await Supabase.instance.client.from('users').insert({
+          'id': user!.id,
+          'name': _usernameController.text.trim(),
+          'email': user.email,
+        });
+
+        debugPrint('User inserted successfully.');
+
+        if (!mounted) return;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          'MyHomePage',
+          (route) => false,
+        );
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('فشل في التسجيل')),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error during registration: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('حدث خطأ أثناء التسجيل: $e')),
       );
     }
-  } catch (e) {
-    print('❌ Error during registration: $e');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('حدث خطأ أثناء التسجيل: $e')),
-    );
   }
-}
 
 
   @override
@@ -106,7 +120,7 @@ class _RegisterState extends State<Register> {
                         suffixIcon: IconButton(
                           icon: const Icon(Icons.clear, color: Colors.grey),
                           onPressed: () {
-                            _emailController.clear();
+                            _usernameController.clear();
                             setState(() {});
                           },
                         ),
@@ -138,7 +152,7 @@ class _RegisterState extends State<Register> {
                         suffixIcon: IconButton(
                           icon: const Icon(Icons.clear, color: Colors.grey),
                           onPressed: () {
-                            _emailController.clear();
+                            _usernameController.clear();
                             setState(() {});
                           },
                         ),

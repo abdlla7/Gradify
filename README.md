@@ -1,16 +1,37 @@
-# gradify
+# Gradify
 
-A new Flutter project.
+[![Flutter CI](https://github.com/abdlla7/Gradify/actions/workflows/flutter.yml/badge.svg)](https://github.com/abdlla7/Gradify/actions/workflows/flutter.yml)
+![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
+![Backend](https://img.shields.io/badge/Backend-Supabase-3ECF8E?logo=supabase&logoColor=white)
+
+A student productivity Flutter application backed by **Supabase** and local persistence (`shared_preferences`), combining study utilities in one place.
+
+---
+
+## Features
+
+- **Authentication:** Email/password Sign-Up & Sign-In flows backed by Supabase Auth and `users` table profile storage.
+- **Study & Productivity Tools:**
+  - **To-Do List** (`todolist.dart`) with local JSON persistence via `SharedPreferences`.
+  - **Study Timer** (`timer.dart`), **Notes** (`note.dart`), **Calendar** (`calendar.dart`), **Calculator** (`calculator.dart`), and **Search** (`Search.dart`).
+- **Environment-Based Secrets:** Supabase credentials are injected via `--dart-define` through `EnvConfig` rather than committed in source code.
+
+---
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. **Install dependencies:**
+   ```bash
+   flutter pub get
+   ```
+2. **Run with your Supabase credentials:**
+   ```bash
+   flutter run \
+     --dart-define=SUPABASE_URL=https://your-project.supabase.co \
+     --dart-define=SUPABASE_ANON_KEY=your-anon-key
+   ```
+3. **Run static analysis & tests:**
+   ```bash
+   flutter analyze
+   flutter test
+   ```

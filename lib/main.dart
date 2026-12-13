@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:gradify/config/env_config.dart';
 import 'package:gradify/mainpage.dart';
 import 'package:gradify/Register.dart';
 import 'package:gradify/sign_in.dart';
-import 'package:gradify/Calculator.dart';
+import 'package:gradify/calculator.dart';
 import 'package:gradify/Search.dart';
 import 'package:gradify/calendar.dart';
 import 'package:gradify/note.dart';
@@ -17,17 +18,21 @@ final RouteObserver<ModalRoute<void>> routeObserver =
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Supabase.initialize(
-    url: "https://krudbnnofhwzzohldsmb.supabase.co",
-    anonKey:
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtydWRibm5vZmh3enpvaGxkc21iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDEzNzE5MjksImV4cCI6MjA1Njk0NzkyOX0.97VrlIN7FVUkk8hz5ZVlQ4UaPfSLunzZDLkQngsdvLw",
-  );
+  final isConfigured = EnvConfig.isSupabaseConfigured;
+  if (isConfigured) {
+    await Supabase.initialize(
+      url: EnvConfig.supabaseUrl,
+      anonKey: EnvConfig.supabaseAnonKey,
+    );
+  }
 
-  runApp(const MyApp());
+  runApp(MyApp(supabaseConfigured: isConfigured));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.supabaseConfigured = true});
+
+  final bool supabaseConfigured;
 
   // This widget is the root of your application.
   @override
@@ -39,33 +44,36 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: StreamBuilder<AuthState>(
-          stream: Supabase.instance.client.auth.onAuthStateChange,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Scaffold(
-                body: Center(
-                  child: CircularProgressIndicator(),
-                ),
-              );
-            }
-            if (snapshot.hasError){
-              return Scaffold(
-                body: Center(
-                  child: Text('Error: ${snapshot.error}'),
-                ),
-              );
-            }
-            if (snapshot.hasData){
-              final session = snapshot.data?.session;
-              if (session != null) {
-                return const MyHomePage();
-              } else {
+      home: supabaseConfigured
+          ? StreamBuilder<AuthState>(
+              stream: Supabase.instance.client.auth.onAuthStateChange,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Scaffold(
+                    body: Center(
+                      child: Text('Error: ${snapshot.error}'),
+                    ),
+                  );
+                }
+                if (snapshot.hasData) {
+                  final session = snapshot.data?.session;
+                  if (session != null) {
+                    return const MyHomePage();
+                  } else {
+                    return const Welcome();
+                  }
+                }
                 return const Welcome();
-              }
-            }
-            return const Welcome();
-          }),
+              },
+            )
+          : const _MissingConfigScreen(),
       routes: {
         'MyHomePage': (context) => const MyHomePage(),
         'timer': (context) => const Timer(),
@@ -78,6 +86,27 @@ class MyApp extends StatelessWidget {
         'SignIn': (context) => const SignIn(),
         'Welcome': (context) => const Welcome(),
       },
+    );
+  }
+}
+
+class _MissingConfigScreen extends StatelessWidget {
+  const _MissingConfigScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Supabase configuration is missing. '
+            'Run with --dart-define=SUPABASE_URL=... '
+            'and --dart-define=SUPABASE_ANON_KEY=...',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
     );
   }
 }

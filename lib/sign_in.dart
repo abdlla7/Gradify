@@ -13,22 +13,34 @@ class _SignInState extends State<SignIn> {
   final TextEditingController _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
 
-  Future<void> SignIn() async {
-  try {
-    final response = await Supabase.instance.client.auth.signInWithPassword(
-      email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
-    );
-
-    if (response.user != null) {
-      Navigator.pushNamedAndRemoveUntil(context, 'MyHomePage', (route) => false);
-    } else {
-      print('Error: Sign in failed, no user found.');
-    }
-  } catch (e) {
-    print('Error: $e');
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
-}
+
+  Future<void> _signIn() async {
+    try {
+      final response = await Supabase.instance.client.auth.signInWithPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
+
+      if (response.user != null) {
+        if (!mounted) return;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          'MyHomePage',
+          (route) => false,
+        );
+      } else {
+        debugPrint('Error: Sign in failed, no user found.');
+      }
+    } catch (e) {
+      debugPrint('Error: $e');
+    }
+  }
 
 
   @override
@@ -132,7 +144,7 @@ class _SignInState extends State<SignIn> {
                     width: double.infinity,
                     child: MaterialButton(
                       onPressed: () {
-                        SignIn();
+                        _signIn();
                       },
                       elevation: 10,
                       color: const Color(0xFF4461F2),
